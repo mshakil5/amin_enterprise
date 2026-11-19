@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use App\Models\Role;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 
 class AdminController extends Controller
@@ -44,6 +45,8 @@ class AdminController extends Controller
         return view('admin.admin.index', compact('admins', 'roles'));
     }
 
+
+
     public function adminStore(Request $request)
     {
         if (!$this->checkPermission('2')) {
@@ -64,6 +67,10 @@ class AdminController extends Controller
             'street_name' => 'nullable|string|max:255',
             'town' => 'nullable|string|max:255',
             'postcode' => 'nullable|string|max:20',
+            // New fields
+            'is_employee' => 'nullable|boolean',
+            'salary' => 'nullable|numeric|min:0',
+            'loan' => 'nullable|numeric|min:0',
         ]);
 
         try {
@@ -79,6 +86,10 @@ class AdminController extends Controller
                 'street_name' => $validated['street_name'] ?? null,
                 'town' => $validated['town'] ?? null,
                 'postcode' => $validated['postcode'] ?? null,
+                // New fields
+                'is_employee' => $validated['is_employee'] ?? true,
+                'salary' => $validated['salary'] ?? null,
+                'loan' => $validated['loan'] ?? null,
             ]);
 
             return response()->json([
@@ -105,7 +116,7 @@ class AdminController extends Controller
         }
 
         $user = User::findOrFail($id);
-        
+
         return response()->json([
             'status' => 200,
             'data' => $user
@@ -134,7 +145,14 @@ class AdminController extends Controller
             'street_name' => 'nullable|string|max:255',
             'town' => 'nullable|string|max:255',
             'postcode' => 'nullable|string|max:20',
+            // New fields
+            'is_employee' => 'nullable|boolean',
+            'salary' => 'nullable|numeric|min:0',
+            'loan' => 'nullable|numeric|min:0',
         ]);
+
+        Log::info('Validated data for admin update: ', $validated);
+        Log::info('request   data: ', $request->all());
 
         try {
             $user->update([
@@ -147,6 +165,10 @@ class AdminController extends Controller
                 'street_name' => $validated['street_name'] ?? null,
                 'town' => $validated['town'] ?? null,
                 'postcode' => $validated['postcode'] ?? null,
+                // New fields
+                'is_employee' => $validated['is_employee'] ?? true,
+                'salary' => $validated['salary'] ?? null,
+                'loan' => $validated['loan'] ?? null,
             ]);
 
             if (!empty($validated['password'])) {
@@ -200,4 +222,8 @@ class AdminController extends Controller
             ], 500);
         }
     }
+
+
+
+
 }

@@ -311,6 +311,86 @@
                                     </div>
                                 </div>
                             </div>
+
+                            <!-- Employee Information Section -->
+                            <div class="card card-info mt-3">
+                                <div class="card-header" style="cursor: pointer;" data-toggle="collapse" data-target="#employeeSection">
+                                    <h5 class="card-title mb-0">
+                                        <i class="fas fa-briefcase mr-2"></i>Employee Information (Optional)
+                                        <i class="fas fa-chevron-down float-right"></i>
+                                    </h5>
+                                </div>
+                                <div id="employeeSection" class="collapse show">
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <!-- Is Employee -->
+                                            <div class="col-md-4">
+                                                <div class="form-group">
+                                                    <label for="is_employee">
+                                                        <i class="fas fa-user-tie mr-1 text-info"></i>
+                                                        Is Employee?
+                                                    </label>
+                                                    <div class="form-check form-control border-0 px-0">
+                                                        <input type="hidden" name="is_employee" value="0">
+                                                        <input class="form-check-input ml-0" type="checkbox"
+                                                               id="is_employee" name="is_employee" value="1">
+                                                        <label class="form-check-label ml-4" for="is_employee" style="padding-left: 1.25rem;">
+                                                            Mark this admin as an employee
+                                                        </label>
+                                                    </div>
+                                                    <small class="text-muted">Tick if this user is also an employee.</small>
+                                                </div>
+                                            </div>
+
+                                            <!-- Salary -->
+                                            <div class="col-md-4">
+                                                <div class="form-group">
+                                                    <label for="salary">
+                                                        <i class="fas fa-money-bill-wave mr-1 text-info"></i>
+                                                        Salary
+                                                    </label>
+                                                    <div class="input-group">
+                                                        <div class="input-group-prepend">
+                                                            <span class="input-group-text">$</span>
+                                                        </div>
+                                                        <input type="number"
+                                                               class="form-control"
+                                                               id="salary"
+                                                               name="salary"
+                                                               step="0.01"
+                                                               min="0"
+                                                               placeholder="0.00">
+                                                    </div>
+                                                    <small class="text-muted">Numeric value, e.g. 2500.00</small>
+                                                </div>
+                                            </div>
+
+                                            <!-- Loan -->
+                                            <div class="col-md-4">
+                                                <div class="form-group">
+                                                    <label for="loan">
+                                                        <i class="fas fa-hand-holding-usd mr-1 text-info"></i>
+                                                        Loan
+                                                    </label>
+                                                    <div class="input-group">
+                                                        <div class="input-group-prepend">
+                                                            <span class="input-group-text">$</span>
+                                                        </div>
+                                                        <input type="number"
+                                                               class="form-control"
+                                                               id="loan"
+                                                               name="loan"
+                                                               step="0.01"
+                                                               min="0"
+                                                               placeholder="0.00">
+                                                    </div>
+                                                    <small class="text-muted">Outstanding loan amount.</small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </form>
                     </div>
                     <div class="card-footer">
@@ -356,6 +436,9 @@
                                         <th>Admin Info</th>
                                         <th>Contact</th>
                                         <th>Role</th>
+                                        <th>Employee</th>
+                                        <th>Salary</th>
+                                        <th>Loan</th>
                                         <th>Status</th>
                                         <th>Created</th>
                                         <th width="120" class="text-center">Actions</th>
@@ -389,6 +472,31 @@
                                             <span class="badge badge-primary">{{ $admin->role->name }}</span>
                                             @else
                                             <span class="badge badge-secondary">No Role</span>
+                                            @endif
+                                        </td>
+                                        <td class="text-center">
+                                            @if($admin->is_employee)
+                                            <span class="badge badge-success">
+                                                <i class="fas fa-check mr-1"></i>Yes
+                                            </span>
+                                            @else
+                                            <span class="badge badge-light">
+                                                <i class="fas fa-times mr-1"></i>No
+                                            </span>
+                                            @endif
+                                        </td>
+                                        <td class="text-right">
+                                            @if(!is_null($admin->salary))
+                                                <span class="font-weight-bold">{{ number_format($admin->salary, 2) }}</span>
+                                            @else
+                                                <span class="text-muted">-</span>
+                                            @endif
+                                        </td>
+                                        <td class="text-right">
+                                            @if(!is_null($admin->loan))
+                                                <span class="font-weight-bold text-danger">{{ number_format($admin->loan, 2) }}</span>
+                                            @else
+                                                <span class="text-muted">-</span>
                                             @endif
                                         </td>
                                         <td>
@@ -426,7 +534,7 @@
                                     </tr>
                                     @empty
                                     <tr>
-                                        <td colspan="7" class="text-center py-5">
+                                        <td colspan="10" class="text-center py-5">
                                             <i class="fas fa-users-slash fa-3x text-muted mb-3 d-block"></i>
                                             <h4 class="text-muted">No Admin Found</h4>
                                             <p class="text-muted">Click "Add New Admin" to create one.</p>
@@ -717,6 +825,9 @@
             $('#adminForm')[0].reset();
             $('#adminId').val('');
             $('.select2').val('').trigger('change');
+            $('#is_employee').prop('checked', false);
+            $('#salary').val('');
+            $('#loan').val('');
             hideValidationErrors();
             isEditMode = false;
         }
@@ -847,6 +958,11 @@
                     $('#town').val(admin.town || '');
                     $('#postcode').val(admin.postcode || '');
                     $('#status').val(admin.status ?? 1);
+
+                    // Employee information
+                    $('#is_employee').prop('checked', !!admin.is_employee);
+                    $('#salary').val(admin.salary || '');
+                    $('#loan').val(admin.loan || '');
                     
                     // Password optional in edit mode
                     $('#passwordRequired, #confirmPasswordRequired').hide();
