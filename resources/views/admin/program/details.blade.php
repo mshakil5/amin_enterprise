@@ -57,16 +57,29 @@
 
 
         @php
+            // Totals used by both the top summary cards AND the table footer
             $totalfuelqty = 0; $totalcarrying_bill = 0; $totaladvance = 0; $totalother_cost = 0;
             $totalscale_fee = 0; $totalline_charge = 0; $totaldest_qty = 0;
+            // Extra totals required by the footer so it matches the body columns exactly
+            $totalcashamount = 0; $totalfueltoken = 0; $totalfuelamount = 0;
             foreach ($data->programDetail as $detail) {
                 $totalfuelqty += $detail->advancePayment->fuelqty ?? 0;
+                $totalfuelqty       += $detail->advancePayment->fuelqty ?? 0;
                 $totalcarrying_bill += $detail->carrying_bill ?? 0;
                 $totaladvance += $detail->advance ?? 0;
                 $totalother_cost += $detail->other_cost ?? 0;
                 $totalscale_fee += $detail->scale_fee ?? 0;
                 $totalline_charge += $detail->line_charge ?? 0;
                 $totaldest_qty += $detail->dest_qty ?? 0;
+                $totaladvance       += $detail->advance ?? 0;
+                $totalother_cost    += $detail->other_cost ?? 0;
+                $totalscale_fee     += $detail->scale_fee ?? 0;
+                $totalline_charge   += $detail->line_charge ?? 0;
+                $totaldest_qty      += $detail->dest_qty ?? 0;
+                // Body pulls these from advancePayment, so footer must too
+                $totalcashamount    += $detail->advancePayment->cashamount ?? 0;
+                $totalfueltoken     += $detail->advancePayment->fueltoken ?? 0;
+                $totalfuelamount    += $detail->advancePayment->fuelamount ?? 0;
             }
         @endphp
         
@@ -200,6 +213,39 @@
                             </tr>
                             @endforeach
                         </tbody>
+
+                        {{-- ============================================= --}}
+                        {{-- TABLE FOOTER : Column-wise totals            --}}
+                        {{-- Cells must line up with the 21 header columns --}}
+                        {{-- DataTables buttons already use footer:true,  --}}
+                        {{-- so CSV / Excel / PDF / Print include it.    --}}
+                        {{-- ============================================= --}}
+                        <tfoot class="bg-light font-weight-bold text-dark">
+                            <tr>
+                                {{-- Cols 1-11 : label spanning the non-numeric columns --}}
+                                <td colspan="11" class="text-center align-middle">TOTAL</td>
+                                {{-- Col 12 : Qty             --}}
+                                <td class="text-right align-middle">{{ number_format($totaldest_qty) }}</td>
+                                {{-- Col 13 : Car. Bill       --}}
+                                <td class="text-right align-middle">{{ number_format($totalcarrying_bill) }}</td>
+                                {{-- Col 14 : Advance (cash)  --}}
+                                <td class="text-right align-middle">{{ number_format($totalcashamount) }}</td>
+                                {{-- Col 15 : Fuel Qty        --}}
+                                <td class="text-right align-middle">{{ number_format($totalfuelqty) }}</td>
+                                {{-- Col 16 : Fuel Tk (token) --}}
+                                <td class="text-right align-middle">{{ number_format($totalfueltoken) }}</td>
+                                {{-- Col 17 : Fuel Amt        --}}
+                                <td class="text-right align-middle">{{ number_format($totalfuelamount) }}</td>
+                                {{-- Col 18 : Pump Name       --}}
+                                <td class="text-center align-middle">-</td>
+                                {{-- Col 19 : Line Ch.        --}}
+                                <td class="text-right align-middle">{{ number_format($totalline_charge) }}</td>
+                                {{-- Col 20 : Scale           --}}
+                                <td class="text-right align-middle">{{ number_format($totalscale_fee) }}</td>
+                                {{-- Col 21 : Other           --}}
+                                <td class="text-right align-middle">{{ number_format($totalother_cost) }}</td>
+                            </tr>
+                        </tfoot>
                     </table>
                 </div>
             </div>
