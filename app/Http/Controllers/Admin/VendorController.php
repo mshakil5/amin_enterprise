@@ -116,11 +116,43 @@ class VendorController extends Controller
 
     public function delete($id)
     {
+        $vendor = Vendor::find($id);
 
-        if(Vendor::destroy($id)){
-            return response()->json(['success'=>true,'message'=>'Data has been deleted successfully']);
-        }else{
-            return response()->json(['success'=>false,'message'=>'Delete Failed']);
+        if (!$vendor) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Vendor not found'
+            ]);
+        }
+
+        // Check related tables
+        $hasTransactions = \DB::table('transactions')->where('vendor_id', $id)->exists();
+        if ($hasTransactions) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Cannot delete: This vendor has existing transactions. Please delete or reassign them first.'
+            ]);
+        }
+
+        $hasProgramDetails = \DB::table('program_details')->where('vendor_id', $id)->exists();
+        if ($hasProgramDetails) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Cannot delete: This vendor has existing program details. Please delete or reassign them first.'
+            ]);
+        }
+
+        // Safe to delete
+        if ($vendor->delete()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Data has been deleted successfully'
+            ]);
+        } else {
+            return response()->json([
+                'success' => false,
+                'message' => 'Delete Failed'
+            ]);
         }
     }
 

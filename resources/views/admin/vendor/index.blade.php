@@ -203,7 +203,7 @@
 
                       @if (Auth::user()->role_id == 1)
                         <a id="EditBtn" rid="{{$data->id}}"><i class="fa fa-edit" style="color: #2196f3;font-size:16px;"></i></a>
-                      {{-- <a id="deleteBtn" rid="{{$data->id}}"><i class="fa fa-trash-o" style="color: red;font-size:16px;"></i></a> --}}
+                        <a id="deleteBtn" rid="{{$data->id}}"><i class="fa fa-trash-o" style="color: red;font-size:16px;"></i></a>
                       @endif
                       
                     </td>
@@ -475,7 +475,6 @@
       var upurl = "{{URL::to('/admin/vendor-update')}}";
       // console.log(url);
       $("#addBtn").click(function(){
-      //   alert("#addBtn");
           if($(this).val() == 'Create') {
               var form_data = new FormData();
               form_data.append("name", $("#name").val());
@@ -541,40 +540,42 @@
       });
       //Edit
       $("#contentContainer").on('click','#EditBtn', function(){
-          //alert("btn work");
           codeid = $(this).attr('rid');
-          //console.log($codeid);
           info_url = url + '/'+codeid+'/edit';
-          //console.log($info_url);
           $.get(info_url,{},function(d){
               populateForm(d);
               pagetop();
           });
       });
       //Edit  end
-      //Delete 
-      $("#contentContainer").on('click','#deleteBtn', function(){
-            if(!confirm('Sure?')) return;
-            codeid = $(this).attr('rid');
-            info_url = url + '/'+codeid;
-            $.ajax({
-                url:info_url,
-                method: "GET",
-                type: "DELETE",
-                data:{
-                },
-                success: function(d){
-                    if(d.success) {
-                        alert(d.message);
-                        location.reload();
+
+
+        //Delete 
+        $("#contentContainer").on('click','#deleteBtn', function(){
+                if(!confirm('Sure?')) return;
+                codeid = $(this).attr('rid');
+                info_url = url + '/'+codeid;
+                $.ajax({
+                    url:info_url,
+                    method: "GET",
+                    type: "DELETE",
+                    data:{
+                    },
+                    success: function(d){
+                        if(d.success) {
+                            alert(d.message);
+                            location.reload();
+                        }
+                    },
+                    error:function(d){
+                        console.log(d);
                     }
-                },
-                error:function(d){
-                    console.log(d);
-                }
+                });
             });
-        });
-      //Delete  
+        //Delete  
+
+
+
       function populateForm(data){
           $("#name").val(data.name);
           $("#phone").val(data.phone);
