@@ -194,10 +194,23 @@ class ReportController extends Controller
 
         try {
             $data = ProgramDetail::findOrFail($id);
-            
+
+            // === NEW CONDITION ===
+            if (!empty($data->vendor_sequence_number_id) || !empty($data->fuel_bill_id)) {
+                DB::rollBack();
+
+                Log::warning("Delete blocked for ProgramDetail ID: {$id} - record has vendor_sequence_number_id or fuel_bill_id.");
+
+                return redirect()->back()->with(
+                    'error',
+                    'This record cannot be deleted because it is linked with Vendor Sequence Number or Fuel Bill.'
+                );
+            }
+            // === END NEW CONDITION ===
+
             // 1. Get the authenticated user once
             $currentUser = auth()->user();
-            
+
             // 2. Log who is logged in right now
             if ($currentUser) {
                 $deletedBy = $currentUser->name;
@@ -212,16 +225,15 @@ class ReportController extends Controller
 
             $transaction = Transaction::where('program_detail_id', $id)->first();
             $advance_payment = AdvancePayment::where('program_detail_id', $id)->first();
-            
+
             // 3. Log and update Transaction
             if ($transaction) {
                 Log::info("Found Transaction ID: {$transaction->id}. Preparing to set deleted_by.");
                 $transaction->deleted_by = $deletedBy;
-                
-                // Save and check if it actually applied
+
                 $transaction->save();
                 Log::info("Transaction saved. Value of deleted_by in memory: {$transaction->deleted_by}");
-                
+
                 $transaction->delete();
                 Log::info("Transaction soft deleted.");
             } else {
@@ -232,10 +244,10 @@ class ReportController extends Controller
             if ($advance_payment) {
                 Log::info("Found AdvancePayment ID: {$advance_payment->id}. Preparing to set deleted_by.");
                 $advance_payment->deleted_by = $deletedBy;
-                
+
                 $advance_payment->save();
                 Log::info("AdvancePayment saved. Value of deleted_by in memory: {$advance_payment->deleted_by}");
-                
+
                 $advance_payment->delete();
                 Log::info("AdvancePayment soft deleted.");
             } else {
@@ -245,10 +257,10 @@ class ReportController extends Controller
             // 5. Log and update ProgramDetail
             Log::info("Preparing to set deleted_by on main ProgramDetail ID: {$id}");
             $data->deleted_by = $deletedBy;
-            
+
             $data->save();
             Log::info("ProgramDetail saved. Value of deleted_by in memory: {$data->deleted_by}");
-            
+
             $data->delete();
             Log::info("ProgramDetail soft deleted.");
 
@@ -262,7 +274,7 @@ class ReportController extends Controller
             Log::error("!!! Delete Process Failed for ID: {$id} !!!");
             Log::error("Error Message: " . $e->getMessage());
             Log::error("Stack Trace: " . $e->getTraceAsString());
-            
+
             return redirect()->back()->with('error', 'Something went wrong: ' . $e->getMessage());
         }
     }
