@@ -38,6 +38,7 @@ use App\Http\Controllers\Admin\BillReceiveController;
 use App\Http\Controllers\Admin\ChequeController;
 use App\Http\Controllers\Admin\VendorLedgerController;
 use App\Http\Controllers\Admin\ExcelUploadController;
+use App\Http\Controllers\Admin\JournalVoucherController;
 use App\Http\Controllers\Admin\ReceivableController;
 use App\Http\Controllers\Admin\VendorDocumentController;
 
@@ -460,6 +461,16 @@ Route::group(['prefix' =>'admin/', 'middleware' => ['auth', 'is_admin']], functi
     Route::put('/cheque/update/{id}', [ChequeController::class, 'update'])->name('cheque.update');
     Route::post('/cheque/view', [ChequeController::class, 'view'])->name('cheque.view');
     Route::post('/cheque/delete', [ChequeController::class, 'delete'])->name('cheque.delete');
+
+    Route::get('journal-vouchers', [JournalVoucherController::class, 'index'])->name('admin.journal-vouchers.index');
+    Route::get('journal-vouchers/summary', [JournalVoucherController::class, 'summary'])->name('admin.journal-vouchers.summary');
+    Route::get('journal-vouchers/print/{voucherNo}', [JournalVoucherController::class, 'print'])->name('admin.journal-vouchers.print');
+    Route::get('journal-vouchers/{id}/edit', [JournalVoucherController::class, 'edit'])->name('admin.journal-vouchers.edit');
+    Route::post('journal-vouchers', [JournalVoucherController::class, 'store'])->name('admin.journal-vouchers.store');
+    Route::post('journal-vouchers/update-signatory', [JournalVoucherController::class, 'updateSignatory'])->name('admin.journal-vouchers.updateSignatory');
+    Route::put('journal-vouchers/{id}', [JournalVoucherController::class, 'update'])->name('admin.journal-vouchers.update');
+    Route::delete('journal-vouchers/{voucherNo}', [JournalVoucherController::class, 'destroy'])->name('admin.journal-vouchers.destroy');
+    Route::get('journal-vouchers/print/{voucherNo}', [JournalVoucherController::class, 'print'])->name('admin.journal-vouchers.print');
 
     
 
