@@ -205,39 +205,13 @@
 
                     {{-- Row 3: Payment Type, Account, Description --}}
                     <div class="row">
-                        <div class="col-md-3">
-                            <div class="form-group">
-                                <label class="font-weight-bold" style="font-size:13px;">
-                                    Payment Type <span class="text-danger">*</span>
-                                </label>
-                                <select class="form-control form-control-sm" id="payment_type" name="payment_type" required>
-                                    <option value="">Select type</option>
-                                    <option value="Cash">Cash</option>
-                                    <option value="Bank">Bank</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="col-md-3">
-                            <div class="form-group">
-                                <label class="font-weight-bold" style="font-size:13px;">Account</label>
-                                <select class="form-control select2" id="account_id" name="account_id">
-                                    <option value="">Select account</option>
-                                    @foreach($accountList as $account)
-                                        <option value="{{ $account->id }}">{{ $account->type }} ({{ number_format($account->amount, 2) }})</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
+                        <div class="col-md-8">
                             <div class="form-group">
                                 <label class="font-weight-bold" style="font-size:13px;">Description</label>
                                 <input type="text" name="description" class="form-control form-control-sm" id="description" placeholder="Enter description / narration">
                             </div>
                         </div>
-                    </div>
 
-                    {{-- Row 4: Client / Vendor --}}
-                    <div class="row">
                         <div class="col-md-4">
                             <div class="form-group">
                                 <label class="font-weight-bold" style="font-size:13px;">Client</label>
@@ -249,18 +223,9 @@
                                 </select>
                             </div>
                         </div>
-                        <div class="col-md-4">
-                            <div class="form-group">
-                                <label class="font-weight-bold" style="font-size:13px;">Vendor</label>
-                                <select class="form-control select2" id="vendor_id" name="vendor_id">
-                                    <option value="">Select vendor</option>
-                                    @foreach ($vendors as $vendor)
-                                        <option value="{{ $vendor->id }}">{{ $vendor->name }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                        </div>
                     </div>
+
+
 
                     {{-- Form Actions --}}
                     <div class="row">
@@ -458,7 +423,6 @@
                                 <th style="width:100px">Reference</th>
                                 <th>Description</th>
                                 <th style="width:90px">Type</th>
-                                <th style="width:80px">Payment</th>
                                 <th style="width:120px">Amount</th>
                                 <th style="width:100px">Status</th>
                                 <th style="width:130px">Action</th>
@@ -661,7 +625,6 @@
             { data: 'ref', name: 'ref', className: 'text-center' },
             { data: 'description', name: 'description', className: 'text-left' },
             { data: 'journal_type', name: 'journal_type', className: 'text-center' },
-            { data: 'payment_badge', name: 'payment_badge', orderable: false, searchable: false, className: 'text-center' },
             { data: 'amount_formatted', name: 'amount', className: 'text-right' },
             { data: 'status_badge', name: 'status', orderable: false, className: 'text-center' },
             {
@@ -901,20 +864,12 @@
                 $('#at_amount').val(response.amount || '');
                 $('#description').val(response.description || '');
                 $('#journal_type').val(response.journal_type || '');
-                $('#payment_type').val(response.payment_type || '');
 
                 // Debit / Credit accounts
                  $('#debit_party').val(response.debit_party || '').trigger('change');
                     $('#credit_party').val(response.credit_party || '').trigger('change');
-                    $('#account_id').val(response.account_id || '').trigger('change');
 
                 $('#client_id').val(response.client_id || '').trigger('change');
-                $('#vendor_id').val(response.vendor_id || '').trigger('change');
-
-                // Set account after select2 is ready
-                setTimeout(function() {
-                    $('#account_id').val(response.account_id || '').trigger('change');
-                }, 100);
 
                 $('html, body').animate({ scrollTop: $('#jv-form-card').offset().top - 100 }, 300);
             },
@@ -1017,9 +972,7 @@
         // Reset select2 dropdowns 
         $('#debit_party').val('').trigger('change');
         $('#credit_party').val('').trigger('change');
-        $('#account_id').val('').trigger('change');
         $('#client_id').val('').trigger('change');
-        $('#vendor_id').val('').trigger('change');
 
         $('#form-title').text('Add New Journal Voucher');
         $('#btn-submit-form').html('<i class="fas fa-save mr-1"></i>Save Voucher');

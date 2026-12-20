@@ -173,7 +173,6 @@ class JournalVoucherController extends Controller
             'date'          => 'required|date',
             'journal_type'  => 'nullable|string|max:100',
             'ref'           => 'nullable|string|max:100',
-            'payment_type'  => 'nullable|string|max:50',
             'account_id'    => 'nullable|exists:accounts,id',
             'amount'        => 'required|numeric|min:0.01',
             'at_amount'     => 'nullable|numeric',
