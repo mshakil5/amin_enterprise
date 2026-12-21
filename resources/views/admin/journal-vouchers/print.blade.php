@@ -71,14 +71,21 @@
         .acc-code { color: #777; font-size: 11px; }
 
         /* ── In Words / Signatures / Footer ── */
-        .in-words { margin-top: 18px; font-size: 14px; font-weight: bold; }
-        .signatures { margin-top: 30px; }
-        .sig-name { font-size: 12px; text-align: center; margin-bottom: 2px; }
-        .sig-line { display: flex; justify-content: space-between; border-top: 1px solid #888;
-                    padding-top: 4px; font-size: 12px; }
-        .sig-item { text-align: center; flex: 1; }
-        .voucher-footer { border-top: 1px solid #ccc; padding: 7px 24px; font-size: 11px;
-                          color: #888; text-align: center; margin-top: 24px; }
+        /* ── Signatures: name above each line ── */
+        .signatures { margin-top: 40px; }
+        .sig-line { display: flex; justify-content: space-between; }
+        .sig-item { text-align: center; flex: 1; padding: 0 6px; }
+        .sig-item .sig-name {
+            font-size: 11px;
+            min-height: 16px;      /* keeps all lines at the same height when empty */
+            color: #333;
+            margin-bottom: 2px;
+        }
+        .sig-item .sig-title {
+            border-top: 1px solid #888;  /* the signature line itself */
+            padding-top: 4px;
+            font-size: 12px;
+        }
 
         /* ── Cancelled Stamp ── */
         .stamp-cancel { position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%) rotate(-18deg);
@@ -213,15 +220,29 @@
             In Words : {{ $inWords }}
         </div>
 
-        {{-- Signatures --}}
+        {{-- Signatures: name sits directly above each line --}}
         <div class="signatures">
-            <div class="sig-name">{{ $voucher->created_by ?? '' }}</div>
             <div class="sig-line">
-                <div class="sig-item">Received By</div>
-                <div class="sig-item">Prepared By/ Checked By</div>
-                <div class="sig-item">Accountant</div>
-                <div class="sig-item">Dir. Approval/ Managing Director</div>
-                <div class="sig-item">Chairman</div>
+                <div class="sig-item">
+                    <div class="sig-name">&nbsp;</div>
+                    <div class="sig-title">Received By</div>
+                </div>
+                <div class="sig-item">
+                    <div class="sig-name">{{ $voucher->created_by ?? '' }}</div>
+                    <div class="sig-title">Prepared By</div>
+                </div>
+                <div class="sig-item">
+                    <div class="sig-name">{{ $voucher->created_by ?? '' }}</div>
+                    <div class="sig-title">Checked By / Accountant</div>
+                </div>
+                <div class="sig-item">
+                    <div class="sig-name">{{ $voucher->approved_by ?? '' }}</div>
+                    <div class="sig-title">Dir. Approval/ Managing Director</div>
+                </div>
+                <div class="sig-item">
+                    <div class="sig-name">&nbsp;</div>
+                    <div class="sig-title">Chairman</div>
+                </div>
             </div>
         </div>
 

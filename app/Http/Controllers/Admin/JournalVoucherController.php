@@ -11,6 +11,7 @@ use App\Models\PetrolPump;
 use App\Models\Vendor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -174,6 +175,7 @@ class JournalVoucherController extends Controller
             'journal_type'  => 'nullable|string|max:100',
             'ref'           => 'nullable|string|max:100',
             'account_id'    => 'nullable|exists:accounts,id',
+            'clientid'     => 'nullable|exists:clients,id',
             'amount'        => 'required|numeric|min:0.01',
             'at_amount'     => 'nullable|numeric',
             'description'   => 'nullable|string',
@@ -208,12 +210,15 @@ class JournalVoucherController extends Controller
                 'amount'       => $validated['amount'],
                 'at_amount'    => $validated['at_amount'] ?? $validated['amount'],
                 'account_id'   => $validated['account_id'] ?? null,
+                'client_id'    => $validated['clientid'] ?? null,
                 'fuel_bill_id' => $validated['fuel_bill_id'] ?? null,
                 'program_id'   => $validated['program_id'] ?? null,
                 'description'  => $validated['description'] ?? null,
                 'status'       => 1,
                 'created_by'   => auth()->user()->name ?? 'system',
             ];
+
+            Log::info('Request data', $common);
 
             // Line 1: DEBIT leg — party can be chart/client/vendor/pump
             JournalVoucher::create($this->partyColumns($debit, $common) + ['dc' => 'D']);
@@ -273,6 +278,7 @@ class JournalVoucherController extends Controller
             'ref'           => 'nullable|string|max:100',
             'payment_type'  => 'nullable|string|max:50',
             'account_id'    => 'nullable|exists:accounts,id',
+            'client_id'     => 'nullable|exists:clients,id',
             'amount'        => 'required|numeric|min:0.01',
             'at_amount'     => 'nullable|numeric',
             'description'   => 'nullable|string',
@@ -304,6 +310,7 @@ class JournalVoucherController extends Controller
                 'amount'       => $validated['amount'],
                 'at_amount'    => $validated['at_amount'] ?? $validated['amount'],
                 'account_id'   => $validated['account_id'] ?? null,
+                'client_id'    => $validated['client_id'] ?? null,
                 'fuel_bill_id' => $validated['fuel_bill_id'] ?? null,
                 'program_id'   => $validated['program_id'] ?? null,
                 'description'  => $validated['description'] ?? null,
@@ -406,7 +413,6 @@ class JournalVoucherController extends Controller
         $columns = array_merge($common, [
             'party_type'         => $party['type'],
             'chart_of_account_id' => null,
-            'client_id'          => null,
             'vendor_id'          => null,
             'petrol_pump_id'     => null,
         ]);

@@ -215,7 +215,7 @@
                         <div class="col-md-4">
                             <div class="form-group">
                                 <label class="font-weight-bold" style="font-size:13px;">Client</label>
-                                <select class="form-control select2" id="client_id" name="client_id">
+                                <select class="form-control select2" id="clientid" name="clientid">
                                     <option value="">Select client</option>
                                     @foreach ($clients as $client)
                                         <option value="{{ $client->id }}">{{ $client->name }}</option>
@@ -869,7 +869,7 @@
                  $('#debit_party').val(response.debit_party || '').trigger('change');
                     $('#credit_party').val(response.credit_party || '').trigger('change');
 
-                $('#client_id').val(response.client_id || '').trigger('change');
+                $('#clientid').val(response.client_id || '').trigger('change');
 
                 $('html, body').animate({ scrollTop: $('#jv-form-card').offset().top - 100 }, 300);
             },
