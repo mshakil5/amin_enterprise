@@ -471,6 +471,7 @@ Route::group(['prefix' =>'admin/', 'middleware' => ['auth', 'is_admin']], functi
     Route::put('journal-vouchers/{id}', [JournalVoucherController::class, 'update'])->name('admin.journal-vouchers.update');
     Route::delete('journal-vouchers/{voucherNo}', [JournalVoucherController::class, 'destroy'])->name('admin.journal-vouchers.destroy');
     Route::get('journal-vouchers/print/{voucherNo}', [JournalVoucherController::class, 'print'])->name('admin.journal-vouchers.print');
+    Route::get('journal-vouchers/vendor-sequences/{vendor}', [JournalVoucherController::class, 'vendorSequences'])->name('admin.journal-vouchers.vendorSequences');
 
     
 

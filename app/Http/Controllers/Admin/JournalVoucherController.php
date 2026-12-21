@@ -9,6 +9,7 @@ use App\Models\Client;
 use App\Models\JournalVoucher;
 use App\Models\PetrolPump;
 use App\Models\Vendor;
+use App\Models\VendorSequenceNumber;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -174,8 +175,9 @@ class JournalVoucherController extends Controller
             'date'          => 'required|date',
             'journal_type'  => 'nullable|string|max:100',
             'ref'           => 'nullable|string|max:100',
+            'payment_type'  => 'nullable|string|max:50',
             'account_id'    => 'nullable|exists:accounts,id',
-            'clientid'     => 'nullable|exists:clients,id',
+            'clientid'      => 'nullable|exists:clients,id',
             'amount'        => 'required|numeric|min:0.01',
             'at_amount'     => 'nullable|numeric',
             'description'   => 'nullable|string',
@@ -184,6 +186,9 @@ class JournalVoucherController extends Controller
             // "type:id" format, e.g. vendor:5, petrol_pump:2, chart_of_account:11
             'debit_party'  => ['required', 'regex:/^(chart_of_account|client|vendor|petrol_pump):\d+$/'],
             'credit_party' => ['required', 'regex:/^(chart_of_account|client|vendor|petrol_pump):\d+$/'],
+            // Vendor sequence numbers (only used when that leg's party is a vendor)
+            'debit_vendor_sequence_number_id'  => 'nullable|exists:vendor_sequence_numbers,id',
+            'credit_vendor_sequence_number_id' => 'nullable|exists:vendor_sequence_numbers,id',
         ]);
 
         $debit  = $this->resolveParty($validated['debit_party']);
@@ -197,7 +202,23 @@ class JournalVoucherController extends Controller
             ], 422);
         }
 
-        $voucherNo = DB::transaction(function () use ($validated, $request, $debit, $credit) {
+        // Ownership check: a sequence number must belong to the vendor chosen on that side.
+        // Returns null when the party is not a vendor OR the sequence is from another vendor.
+        $debitSeq = null;
+        if ($debit['type'] === 'vendor' && $request->filled('debit_vendor_sequence_number_id')) {
+            $debitSeq = VendorSequenceNumber::where('id', $request->input('debit_vendor_sequence_number_id'))
+                ->where('vendor_id', $debit['id'])
+                ->value('id');
+        }
+
+        $creditSeq = null;
+        if ($credit['type'] === 'vendor' && $request->filled('credit_vendor_sequence_number_id')) {
+            $creditSeq = VendorSequenceNumber::where('id', $request->input('credit_vendor_sequence_number_id'))
+                ->where('vendor_id', $credit['id'])
+                ->value('id');
+        }
+
+        $voucherNo = DB::transaction(function () use ($validated, $debit, $credit, $debitSeq, $creditSeq) {
             $voucherNo = 'JV-' . now()->format('Ymd') . '-' . strtoupper(Str::random(4));
 
             $common = [
@@ -218,13 +239,14 @@ class JournalVoucherController extends Controller
                 'created_by'   => auth()->user()->name ?? 'system',
             ];
 
-            Log::info('Request data', $common);
+            // Line 1: DEBIT leg — party can be chart/client/vendor/pump,
+            // vendor_sequence_number_id only set when this party is a vendor
+            JournalVoucher::create($this->partyColumns($debit, $common)
+                + ['dc' => 'D', 'vendor_sequence_number_id' => $debitSeq]);
 
-            // Line 1: DEBIT leg — party can be chart/client/vendor/pump
-            JournalVoucher::create($this->partyColumns($debit, $common) + ['dc' => 'D']);
-
-            // Line 2: CREDIT leg — independent party
-            JournalVoucher::create($this->partyColumns($credit, $common) + ['dc' => 'C']);
+            // Line 2: CREDIT leg — independent party + its own sequence
+            JournalVoucher::create($this->partyColumns($credit, $common)
+                + ['dc' => 'C', 'vendor_sequence_number_id' => $creditSeq]);
 
             return $voucherNo;
         });
@@ -264,8 +286,11 @@ class JournalVoucherController extends Controller
             'account_id'   => $debit->account_id,
             'fuel_bill_id' => $debit->fuel_bill_id,
             'program_id'   => $debit->program_id,
+            'debit_vendor_sequence_number_id'  => $debit->vendor_sequence_number_id,
+            'credit_vendor_sequence_number_id' => $debit->creditEntry?->vendor_sequence_number_id,
         ]);
     }
+
 
     /**
      * Update: updates BOTH legs of the voucher
@@ -278,20 +303,22 @@ class JournalVoucherController extends Controller
             'ref'           => 'nullable|string|max:100',
             'payment_type'  => 'nullable|string|max:50',
             'account_id'    => 'nullable|exists:accounts,id',
-            'client_id'     => 'nullable|exists:clients,id',
+            'clientid'      => 'nullable|exists:clients,id',
             'amount'        => 'required|numeric|min:0.01',
             'at_amount'     => 'nullable|numeric',
             'description'   => 'nullable|string',
             'fuel_bill_id'  => 'nullable|exists:fuel_bills,id',
             'program_id'    => 'nullable|exists:programs,id',
-
             'debit_party'  => ['required', 'regex:/^(chart_of_account|client|vendor|petrol_pump):\d+$/'],
             'credit_party' => ['required', 'regex:/^(chart_of_account|client|vendor|petrol_pump):\d+$/'],
+            'debit_vendor_sequence_number_id'  => 'nullable|exists:vendor_sequence_numbers,id',
+            'credit_vendor_sequence_number_id' => 'nullable|exists:vendor_sequence_numbers,id',
         ]);
 
         $debit  = $this->resolveParty($validated['debit_party']);
         $credit = $this->resolveParty($validated['credit_party']);
 
+        // Same party cannot be on both sides
         if (!$debit || !$credit || $debit == $credit) {
             return response()->json([
                 'status'  => 422,
@@ -299,9 +326,24 @@ class JournalVoucherController extends Controller
             ], 422);
         }
 
+        // Ownership check for both sides (same as store)
+        $debitSeq = null;
+        if ($debit['type'] === 'vendor' && $request->filled('debit_vendor_sequence_number_id')) {
+            $debitSeq = VendorSequenceNumber::where('id', $request->input('debit_vendor_sequence_number_id'))
+                ->where('vendor_id', $debit['id'])
+                ->value('id');
+        }
+
+        $creditSeq = null;
+        if ($credit['type'] === 'vendor' && $request->filled('credit_vendor_sequence_number_id')) {
+            $creditSeq = VendorSequenceNumber::where('id', $request->input('credit_vendor_sequence_number_id'))
+                ->where('vendor_id', $credit['id'])
+                ->value('id');
+        }
+
         $row = JournalVoucher::where('dc', 'D')->findOrFail($id);
 
-        DB::transaction(function () use ($validated, $row, $debit, $credit) {
+        DB::transaction(function () use ($validated, $row, $debit, $credit, $debitSeq, $creditSeq) {
             $common = [
                 'date'         => $validated['date'],
                 'ref'          => $validated['ref'] ?? null,
@@ -310,18 +352,22 @@ class JournalVoucherController extends Controller
                 'amount'       => $validated['amount'],
                 'at_amount'    => $validated['at_amount'] ?? $validated['amount'],
                 'account_id'   => $validated['account_id'] ?? null,
-                'client_id'    => $validated['client_id'] ?? null,
+                'client_id'    => $validated['clientid'] ?? null,
                 'fuel_bill_id' => $validated['fuel_bill_id'] ?? null,
                 'program_id'   => $validated['program_id'] ?? null,
                 'description'  => $validated['description'] ?? null,
                 'updated_by'   => auth()->user()->name ?? 'system',
             ];
 
-            $row->update($this->partyColumns($debit, $common) + ['dc' => 'D']);
+            // DEBIT leg
+            $row->update($this->partyColumns($debit, $common)
+                + ['dc' => 'D', 'vendor_sequence_number_id' => $debitSeq]);
 
+            // CREDIT leg
             JournalVoucher::where('voucher_no', $row->voucher_no)
                 ->where('dc', 'C')
-                ->update($this->partyColumns($credit, $common) + ['dc' => 'C']);
+                ->update($this->partyColumns($credit, $common)
+                    + ['dc' => 'C', 'vendor_sequence_number_id' => $creditSeq]);
         });
 
         return response()->json([
@@ -420,6 +466,18 @@ class JournalVoucherController extends Controller
         $columns[$party['type'] . '_id'] = $party['id'];
 
         return $columns;
+    }
+
+    /**
+     * AJAX: sequence numbers of a given vendor
+     */
+    public function vendorSequences($vendorId)
+    {
+        $sequences = VendorSequenceNumber::where('vendor_id', $vendorId)
+            ->orderBy('id')
+            ->get(['id', 'unique_id']);
+
+        return response()->json($sequences);
     }
 
 }

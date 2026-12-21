@@ -12,7 +12,7 @@ class JournalVoucher extends Model
 
     protected $fillable = [
         'voucher_no', 'date', 'ref', 'tran_id', 'payment_type',
-        'journal_type', 'tran_type', 'dc', 'party_type', 'amount', 'at_amount',
+        'journal_type', 'tran_type', 'dc', 'party_type', 'amount', 'at_amount', 'vendor_sequence_number_id',
         'client_id', 'transaction_id', 'vendor_id', 'fuel_bill_id',
         'program_id', 'account_id', 'chart_of_account_id', 'petrol_pump_id',
         'description', 'status', 'updated_by', 'created_by', 'checked_by', 'approved_by',
@@ -24,6 +24,11 @@ class JournalVoucher extends Model
         'at_amount' => 'decimal:2',
         'status'    => 'integer',
     ];
+
+    public function vendorSequenceNumber()
+    {
+        return $this->belongsTo(VendorSequenceNumber::class);
+    }
 
     public function creditEntry()
     {

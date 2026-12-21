@@ -163,6 +163,20 @@
                                 </select>
                             </div>
                         </div>
+                        {{-- Debit side: vendor sequence dropdown (visible only when debit party is a vendor) --}}
+                        <div class="col-md-4" id="debit-seq-wrap" style="display:none;">
+                            <div class="form-group" style="border-left:4px solid #28a745; padding-left:10px;">
+                                <label class="font-weight-bold text-success" style="font-size:13px;">
+                                    Debit Vendor Sequence <span class="text-danger">*</span>
+                                </label>
+                                <select class="form-control select2" id="debit_vendor_sequence_number_id"
+                                        name="debit_vendor_sequence_number_id">
+                                    <option value="">Select sequence</option>
+                                </select>
+                            </div>
+                        </div>
+
+
                         <div class="col-md-4">
                             <div class="form-group" style="border-left:4px solid #dc3545; padding-left:10px;">
                                 <label class="font-weight-bold text-danger" style="font-size:13px;">
@@ -193,6 +207,21 @@
                                 </select>
                             </div>
                         </div>
+
+                        {{-- Credit side: vendor sequence dropdown (visible only when credit party is a vendor) --}}
+                        <div class="col-md-4" id="credit-seq-wrap" style="display:none;">
+                            <div class="form-group" style="border-left:4px solid #dc3545; padding-left:10px;">
+                                <label class="font-weight-bold text-danger" style="font-size:13px;">
+                                    Credit Vendor Sequence <span class="text-danger">*</span>
+                                </label>
+                                <select class="form-control select2" id="credit_vendor_sequence_number_id"
+                                        name="credit_vendor_sequence_number_id">
+                                    <option value="">Select sequence</option>
+                                </select>
+                            </div>
+                        </div>
+
+
                         <div class="col-md-4">
                             <div class="form-group">
                                 <label class="font-weight-bold" style="font-size:13px;">
@@ -299,7 +328,7 @@
                             <option value="">All Debit Parties</option>
                             <optgroup label="Chart of Accounts">
                                 @foreach($chartAccounts as $account)
-                                    <option value="chart_of_account:{{ $account->id }}">{{ $account->account_name }}</option>
+                                    <option value="chart_of_account:{{ $account->id }}">{{ $account->account_name }} ({{ $account->serial }})</option>
                                 @endforeach
                             </optgroup>
                             <optgroup label="Clients">
@@ -865,9 +894,20 @@
                 $('#description').val(response.description || '');
                 $('#journal_type').val(response.journal_type || '');
 
-                // Debit / Credit accounts
-                 $('#debit_party').val(response.debit_party || '').trigger('change');
-                    $('#credit_party').val(response.credit_party || '').trigger('change');
+                // Populate parties, then handle sequence dropdowns
+                $('#debit_party').val(response.debit_party || '').trigger('change');
+                $('#credit_party').val(response.credit_party || '').trigger('change');
+
+                // After the change handlers load options, preselect the saved sequence
+                // (small delay lets the AJAX in handlePartyChange finish first)
+                if (response.debit_party && response.debit_party.indexOf('vendor:') === 0) {
+                    loadVendorSequences('debit', response.debit_party.split(':')[1], response.debit_vendor_sequence_number_id);
+                }
+                if (response.credit_party && response.credit_party.indexOf('vendor:') === 0) {
+                    loadVendorSequences('credit', response.credit_party.split(':')[1], response.credit_vendor_sequence_number_id);
+                }
+
+
 
                 $('#clientid').val(response.client_id || '').trigger('change');
 
@@ -978,6 +1018,10 @@
         $('#btn-submit-form').html('<i class="fas fa-save mr-1"></i>Save Voucher');
         $('#jv-form-card').removeClass('edit-mode');
 
+        $('#debit-seq-wrap, #credit-seq-wrap').hide();
+        $('#debit_vendor_sequence_number_id').val('').trigger('change');
+        $('#credit_vendor_sequence_number_id').val('').trigger('change');
+
         // Clear alerts
         $('#form-alert-container').html('');
     }
@@ -1034,6 +1078,50 @@
             $('.toast-container').remove();
         }, 4000);
     }
+
+    // =============================================
+    // VENDOR SEQUENCE LOGIC (per party side)
+    // =============================================
+    var seqUrl = "{{ route('admin.journal-vouchers.vendorSequences', ['vendor' => '__VENDOR__']) }}";
+
+    // Load sequence options for a vendor and (optionally) preselect one
+    function loadVendorSequences(side, vendorId, selectedId) {
+        var $select = $('#' + side + '_vendor_sequence_number_id');
+        $select.empty().append('<option value="">Select sequence</option>');
+
+        $.getJSON(seqUrl.replace('__VENDOR__', vendorId), function (list) {
+            $.each(list, function (i, seq) {
+                $select.append(
+                    '<option value="' + seq.id + '">' + (seq.unique_id || ('#' + seq.id)) + '</option>'
+                );
+            });
+            if (selectedId) {
+                $select.val(selectedId).trigger('change');
+            }
+        });
+    }
+
+    // Show/hide + reload sequence dropdown whenever a party select changes
+    function handlePartyChange(side) {
+        var value = $('#' + side + '_party').val();            // e.g. "vendor:5"
+        var isVendor = value && value.indexOf('vendor:') === 0;
+
+        if (isVendor) {
+            $('#debit-seq-wrap, #credit-seq-wrap').hide();      // hide both first
+            $('#' + side + '-seq-wrap').show();
+            loadVendorSequences(side, value.split(':')[1], null);
+        } else {
+            $('#' + side + '-seq-wrap').hide();
+            // Clear the hidden select so stale values are never submitted
+            $('#' + side + '_vendor_sequence_number_id').val('').trigger('change');
+        }
+    }
+
+    $('#debit_party').on('change',  function() { handlePartyChange('debit'); });
+    $('#credit_party').on('change', function() { handlePartyChange('credit'); });
+
+
+
 
 });
 </script>
