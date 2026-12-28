@@ -140,7 +140,7 @@
                             <thead class="text-center">
                                 <tr>
                                     <th>Sl</th>
-                                    <th>Status</th>
+                                    <th>M.V (programid)</th>
                                     <th>Date</th>
                                     <th>Vendor</th>
                                     <th>Challan No</th>
@@ -227,7 +227,7 @@
                             <div class="row">
                                 <div class="col-6">
                                     <label>Total Qty</label>
-                                    <input type="number" class="form-control" id="totalqty" name="totalqty" readonly>
+                                    <input type="number" class="form-control" id="totalqty" name="totalqty">
                                 </div>
                                 <div class="col-6">
                                     <label>Bill Amount</label>

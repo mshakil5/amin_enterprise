@@ -108,9 +108,11 @@ class TransactionController extends Controller
         $totalPrevQty = 0;
         $totalQty = 0;
         $totalscale_fee = 0;
+        $itemCount = 0;
         $html = ''; // Initialize the HTML string
 
         foreach ($chkprgms as $key => $prgmDtl) {
+            $itemCount++;
             // Calculate Rate
             $rate = ClientRate::where('destination_id', $prgmDtl->destination_id)
                 ->where('ghat_id', $prgmDtl->ghat_id)
@@ -166,7 +168,7 @@ class TransactionController extends Controller
             // Build the HTML row string
             $html .= '<tr class="text-center">
                         <td>' . ($key + 1) . '</td>
-                        <td><span class="badge badge-success">Generated</span></td>
+                        <td><span class="badge badge-success">' . $prgmDtl->motherVassel->name . ' ('. $prgmDtl->programid.')</span></td>
                         <td>' . $formattedDate . '</td>
                         <td>' . $vendorName . '</td>
                         <td>' . $prgmDtl->challan_no . '</td>
@@ -189,7 +191,7 @@ class TransactionController extends Controller
             $totalPrevQty += $old_qty;
             $totalscale_fee += $prgmDtl->scale_fee;
         }
-        $button = '<button class="btn btn-sm btn-primary" id="addToListBtn" data-bill-numbers="' . $request->bill_number . '" data-currentQty="'.$totalQty.'"  data-prevQty="'.$totalPrevQty.'"  data-grandTotalPrev="'.$totalprevAmount.'"  data-grandTotalCurrent="'.$totalAmount.'" >Add to List</button>';
+        $button = '<button class="btn btn-sm btn-primary" id="addToListBtn" data-bill-numbers="' . $request->bill_number . '" data-currentQty="'.$totalQty.'"  data-prevQty="'.$totalPrevQty.'"  data-grandTotalPrev="'.$totalprevAmount.'"  data-grandTotalCurrent="'.$totalAmount.'" data-totalRecord="'.$itemCount.'" >Add to List</button>';
 
         return response()->json([
             'status' => 200,
