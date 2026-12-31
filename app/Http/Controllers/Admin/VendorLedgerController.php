@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Transaction;
 use App\Models\Vendor;
+use App\Models\JournalVoucher;
 use App\Models\VendorSequenceNumber;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
@@ -85,7 +86,17 @@ class VendorLedgerController extends Controller
             ->get();
 
 
-        return view('admin.accounts.ledger.vendor2', compact('data', 'totalBalance', 'vendor', 'id', 'vsequence'));
+            // Journal vouchers for this vendor, grouped by vendor_sequence_number_id
+            $journalVouchers = JournalVoucher::where('vendor_id', $id)
+                ->whereNull('deleted_at')
+                ->orderBy('date', 'ASC')
+                ->orderBy('id', 'ASC')
+                ->get()
+                ->groupBy('vendor_sequence_number_id');
+
+            return view('admin.accounts.ledger.vendor2', compact(
+                'data', 'totalBalance', 'vendor', 'id', 'vsequence', 'journalVouchers'
+            ));
     }
 
     public function calculateBalance()

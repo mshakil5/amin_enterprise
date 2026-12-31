@@ -174,25 +174,29 @@
             <div class="col-md-12">
                 <div class="card card-secondary printable" id="{{ $printId }}">
                     <div class="card-header d-flex justify-content-between align-items-center">
-                        <h4 class="mb-0">{{ $sequence->unique_id }} <a href="{{route('admin.vendor.sequence.show', $sequence->id )}}" class="btn btn-primary">Details</a></h4>
+                        <h4 class="mb-0">{{ $sequence->unique_id }} <a href="{{route('admin.vendor.sequence.show', $sequence->id )}}" class="btn btn-primary  no-print">Details</a></h4>
                         <button class="btn btn-sm btn-primary no-print" onclick="printSection('{{ $printId }}')">
                             Print
                         </button>
                     </div>
 
                     {{-- PRINT LETTERHEAD (hidden on screen, shown on print) --}}
-                    <div class="print-header print-only">
-                        <p class="title">
-                            {{ config('app.name') }} — Statement
-                        </p>
-                        <p class="meta">
-                            Sequence: <strong>{{ $sequence->unique_id }}</strong>
-                            &nbsp;|&nbsp; Printed: <strong>{{ now()->format('Y-m-d H:i') }}</strong>
-                        </p>
+                    <div class="print-header print-only letterhead">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-end;">
+                            <div>
+                                <p class="company-name">{{ config('app.name') }}</p>
+                                <p class="doc-title">Vendor Ledger Statement</p>
+                            </div>
+                            <div style="text-align:right;">
+                                <p class="meta-row">Vendor: <strong>{{ $vendor->name }}</strong></p>
+                                <p class="meta-row">Sequence: <strong>{{ $sequence->unique_id }}</strong></p>
+                                <p class="meta-row">Printed: <strong>{{ now()->format('d M, Y h:i A') }}</strong></p>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="card-body">
-                        <table class="table table-bordered">
+                        <table class="table table-bordered  print-table">
                             <thead>
                                 <tr>
                                     <th class="text-center">Date</th>
@@ -293,6 +297,24 @@
                                     @endphp
                                 @endforeach
 
+                                {{-- Journal Vouchers for this sequence (just above closing balance) --}}
+                                @foreach(($journalVouchers[$sequence->id] ?? collect()) as $jv)
+                                    @php
+                                        // Debit (dc = 'D') reduces balance, Credit (dc = 'C') increases it
+                                        $openingBalance += ($jv->dc === 'D') ? -$jv->at_amount : $jv->at_amount;
+                                    @endphp
+                                    <tr class="journal-row">
+                                        <td>{{ \Carbon\Carbon::parse($jv->date)->format('Y-m-d') }}</td>
+                                        <td colspan="6">
+                                            <strong>{{ $jv->voucher_no }}</strong>
+                                            ({{ $jv->journal_type ?? 'Journal' }}) — {{ $jv->description ?? '-' }}
+                                        </td>
+                                        <td class="text-right">{{ $jv->dc === 'D' ? number_format($jv->at_amount, 2) : '' }}</td>
+                                        <td class="text-right">{{ $jv->dc === 'C' ? number_format($jv->at_amount, 2) : '' }}</td>
+                                        <td class="text-right balance-cell">{{ number_format($openingBalance, 2) }}</td>
+                                    </tr>
+                                @endforeach
+
                             </tbody>
 
                             @php
@@ -303,21 +325,17 @@
                                     <td colspan="4"><b>Total fuel qty for {{ $sequence->unique_id }}:</b> ({{ $totals['total_fuelqty'] }} ltr)</td>
                                     <td colspan="4"></td>
                                     <td class="text-right"><b>Closing Balance:</b></td>
-                                    <td class="text-right"><b>{{ number_format($openingBalance, 2)}}</b></td>
+                                    <td class="text-right balance-cell"><b>{{ number_format($openingBalance, 2)}}</b></td>
                                 </tr>
                             </tfoot>
                         </table>
 
                         {{-- Optional signature/footer area (print only) --}}
-                        <div class="mt-4 print-only" style="display:flex; gap:24px;">
-                            <div style="flex:1;">
-                                <div style="border-top:1px solid #000; padding-top:6px; font-size:12px;">Prepared By</div>
-                            </div>
-                            <div style="flex:1;">
-                                <div style="border-top:1px solid #000; padding-top:6px; font-size:12px;">Checked By</div>
-                            </div>
-                            <div style="flex:1;">
-                                <div style="border-top:1px solid #000; padding-top:6px; font-size:12px;">Authorized Signature</div>
+                        <div class="signature-area print-only">
+                            <div style="display:flex; gap:40px;">
+                                <div style="flex:1"><div class="signature-line">Prepared By</div></div>
+                                <div style="flex:1"><div class="signature-line">Checked By</div></div>
+                                <div style="flex:1"><div class="signature-line">Authorized Signature</div></div>
                             </div>
                         </div>
 
@@ -335,78 +353,94 @@
 <script>
     $(function () {
         $("#dataTransactionsTable").DataTable({
-            "responsive": true,
-            "lengthChange": false,
-            "autoWidth": false,
-            "buttons": ["copy", "csv", "excel", "pdf", "print"],
-            "lengthMenu": [[100, -1, 50, 25], [100, "All", 50, 25]]
+            responsive: true,
+            lengthChange: false,
+            autoWidth: false,
+            buttons: ["copy", "csv", "excel", "pdf", "print"],
+            lengthMenu: [[100, -1, 50, 25], [100, "All", 50, 25]]
         }).buttons().container().appendTo('#dataTransactionsTable_wrapper .col-md-6:eq(0)');
+
+        window.scrollTo(0, document.body.scrollHeight);
     });
 
-    window.onload = function () {
-        window.scrollTo(0, document.body.scrollHeight);
-    };
-</script>
-
-{{-- Print Script --}}
-<script>
-    function printSection(sectionId) {
-        var printContent = document.getElementById(sectionId).innerHTML;
-        var originalContent = document.body.innerHTML;
-
-        document.body.innerHTML = printContent;
-        window.print();
-        document.body.innerHTML = originalContent;
-        location.reload(); // reload page to restore events
-    }
-</script>
-
-<script>
-    function buildPrintHTML(innerHTML) {
-        // Minimal HTML with embedded styles from the page (grabs first <style> block above)
+    function buildPrintHTML(node) {
+        // Carry over the page's real CSS (Bootstrap/AdminLTE) + inline styles
+        const cssLinks = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
+            .map(l => l.outerHTML).join('\n');
         const styleBlocks = Array.from(document.querySelectorAll('style'))
             .map(s => s.outerHTML).join('\n');
 
-        return `
-<!doctype html>
+        return `<!doctype html>
 <html>
 <head>
 <meta charset="utf-8">
-<title>Print</title>
-${styleBlocks}
+<title>${document.title}</title>
+ ${cssLinks}
+<style>
+@media screen {
+    body { background:#f4f4f4; padding:24px; }
+    .statement-block { background:#fff; padding:20px; margin-bottom:24px;
+                       box-shadow:0 1px 4px rgba(0,0,0,.15); }
+}
+@media print {
+    @page { size: A4; margin: 14mm 12mm 18mm; }
+    body { font-family:"Helvetica Neue", Arial, sans-serif; color:#111;
+           font-size:12px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .no-print { display:none !important; }
+    .print-only { display:block !important; }
+    .card, .card-header, .card-body { border:none !important; box-shadow:none !important;
+                                      background:#fff !important; padding:0 !important; }
+    .statement-block { page-break-after:always; }
+    .statement-block:last-child { page-break-after:auto; }
+
+    .letterhead { border-bottom:3px double #111; padding-bottom:10px; margin-bottom:14px; }
+    .letterhead .company-name { font-size:22px; font-weight:800; margin:0; letter-spacing:.5px; }
+    .letterhead .doc-title { font-size:13px; font-weight:700; margin:2px 0 0;
+                             text-transform:uppercase; letter-spacing:1.5px; }
+    .letterhead .meta-row { font-size:11px; margin:3px 0 0; }
+
+    table.print-table { width:100% !important; border-collapse:collapse; table-layout:fixed; }
+    table.print-table thead { display:table-header-group; }
+    table.print-table tr { page-break-inside:avoid; }
+    table.print-table th { background:#e9e9e9 !important; border:1px solid #333 !important;
+                           padding:6px 8px; font-size:10.5px; font-weight:700;
+                           text-transform:uppercase; text-align:center; }
+    table.print-table td { border:1px solid #777 !important; padding:5px 8px;
+                           font-size:11px; vertical-align:middle; word-wrap:break-word; }
+    table.print-table tfoot td { background:#f4f4f4 !important; font-weight:700; }
+    .journal-row td { background:#fffbe6 !important; }
+    .balance-cell { font-weight:700; }
+
+    .signature-area { margin-top:48px; page-break-inside:avoid; }
+    .signature-line { border-top:1px solid #111; padding-top:6px; font-size:11px; text-align:center; }
+}
+</style>
 </head>
-<body>${innerHTML}</body>
+<body><div class="statement-block">${node.outerHTML}</div></body>
 </html>`;
     }
 
-    function openPrintWindow(contentNode) {
+    function openPrintWindow(node) {
         const win = window.open('', '_blank');
-        if (!win) return alert('Popup blocked. Please allow popups to print.');
+        if (!win) { alert('Popup blocked. Please allow popups to print.'); return; }
         win.document.open();
-        win.document.write(buildPrintHTML(contentNode.outerHTML));
+        win.document.write(buildPrintHTML(node));
         win.document.close();
         win.focus();
-        win.onload = function () {
-            win.print();
-            win.close();
-        };
+        // Wait for the copied stylesheets to load before printing
+        setTimeout(() => win.print(), 500);
     }
 
     function printSection(sectionId) {
         const node = document.getElementById(sectionId);
-        if (!node) return;
-        openPrintWindow(node);
+        if (node) openPrintWindow(node);
     }
 
     function printAll() {
-        // Clone all printable blocks and join
         const nodes = document.querySelectorAll('.printable');
         if (!nodes.length) return;
         const wrapper = document.createElement('div');
-        nodes.forEach((n, i) => {
-            const clone = n.cloneNode(true);
-            wrapper.appendChild(clone);
-        });
+        nodes.forEach(n => wrapper.appendChild(n.cloneNode(true)));
         openPrintWindow(wrapper);
     }
 </script>
