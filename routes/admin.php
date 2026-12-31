@@ -260,10 +260,11 @@ Route::group(['prefix' =>'admin/', 'middleware' => ['auth', 'is_admin']], functi
     Route::post('/fuel-rate-update/search', [ProgramController::class, 'fuelRateUpdateSearch'])->name('admin.fuelRateUpdate.search');
     Route::post('/fuel-rate-update/update', [ProgramController::class, 'fuelRateUpdateStore'])->name('admin.fuelRateUpdate.update');
     Route::post('/fuel-rate-update/single-update', [ProgramController::class, 'fuelRateSingleUpdate'])->name('admin.fuelRateUpdate.singleUpdate');
+
     Route::get('/get-challanlist-by-date-search', [AfterChallanPostingController::class, 'search'])->name('admin.afterChallanSearchByDate');
     Route::post('/check-challanlist-by-date-search', [AfterChallanPostingController::class, 'checkChallanBydate'])->name('admin.afterChallanSearchByDateResult');
     Route::post('admin/bulk-update-challan-rates',  [AfterChallanPostingController::class, 'bulkUpdateChallanRates'])->name('admin.bulkUpdateChallanRates');
-
+    // this route is only for developer team.
 
     // billing
     Route::get('/bill', [TransactionController::class,'getBill'])->name('admin.getBill');

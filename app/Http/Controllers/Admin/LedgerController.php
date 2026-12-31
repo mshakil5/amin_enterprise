@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AdvancePayment;
 use App\Models\ChartOfAccount;
 use App\Models\Client;
+use App\Models\JournalVoucher;
 use App\Models\MotherVassel;
 use App\Models\ProgramDetail;
 use App\Models\Transaction;
@@ -330,42 +331,54 @@ class LedgerController extends Controller
 
 
     public function liability($id, Request $request)
-    {
-        $accountName = ChartOfAccount::find($id)?->account_name;
-        
-        if (!$accountName) {
-            return redirect()->back()->with('error', 'Account not found.');
-        }
+{
+    $accountName = ChartOfAccount::find($id)?->account_name;
 
-        $query = Transaction::where('chart_of_account_id', $id);
-
-        // Default start date: 2025-07-20
-        $startDate = $request->filled('start_date') ? $request->start_date : '2025-07-20';
-        $endDate = $request->filled('end_date') ? $request->end_date : now()->toDateString();
-        
-        $query->whereBetween('date', [$startDate, $endDate]);
-
-        // Clone BEFORE get()
-        $totalDrAmount = (clone $query)->whereIn('tran_type', ['Received'])->sum('at_amount');
-        $totalCrAmount = (clone $query)->whereIn('tran_type', ['Payment'])->sum('at_amount');
-        
-        // Liability: Credit increases, Debit decreases
-        $totalBalance = $totalCrAmount - $totalDrAmount;
-
-        // DESC order - closing balance at top
-        $data = $query->orderBy('date', 'DESC')->orderBy('id', 'DESC')->get();
-
-        return view('admin.accounts.ledger.liability', compact(
-            'data', 
-            'totalBalance', 
-            'totalDrAmount', 
-            'totalCrAmount', 
-            'accountName', 
-            'id',
-            'startDate',
-            'endDate'
-        ));
+    if (!$accountName) {
+        return redirect()->back()->with('error', 'Account not found.');
     }
+
+    // Default start date: 2025-07-20
+    $startDate = $request->filled('start_date') ? $request->start_date : '2025-07-20';
+    $endDate   = $request->filled('end_date') ? $request->end_date : now()->toDateString();
+
+    // --- Transactions ---
+    $transactions = Transaction::where('chart_of_account_id', $id)
+        ->whereBetween('date', [$startDate, $endDate])
+        ->get();
+
+    // --- Journal Vouchers (same account, same date range) ---
+    $journalVouchers = JournalVoucher::where('chart_of_account_id', $id)
+        ->whereNull('deleted_at')
+        ->whereBetween('date', [$startDate, $endDate])
+        ->get();
+
+    // --- Totals (JV: dc = 'D' => Debit, dc = 'C' => Credit) ---
+    $totalDrAmount = $transactions->whereIn('tran_type', ['Received'])->sum('at_amount')
+                     + $journalVouchers->where('dc', 'D')->sum('at_amount');
+
+    $totalCrAmount = $transactions->whereIn('tran_type', ['Payment'])->sum('at_amount')
+                     + $journalVouchers->where('dc', 'C')->sum('at_amount');
+
+    // Liability: Credit increases, Debit decreases
+    $totalBalance = $totalCrAmount - $totalDrAmount;
+
+    // --- Merge both, DESC order (closing balance at top) ---
+    $data = $transactions->merge($journalVouchers)
+        ->sortBy([['date', 'desc'], ['id', 'desc']])
+        ->values();
+
+    return view('admin.accounts.ledger.liability', compact(
+        'data',
+        'totalBalance',
+        'totalDrAmount',
+        'totalCrAmount',
+        'accountName',
+        'id',
+        'startDate',
+        'endDate'
+    ));
+}
 
 
     public function equity($id, Request $request)

@@ -113,18 +113,23 @@
 
                                     @forelse($data as $transaction)
                                         @php
-                                            $isCredit = in_array($transaction->tran_type, ['Received']);
-                                            $isDebit = in_array($transaction->tran_type, ['Payment']);
-                                            
-                                            $debitAmount = $isDebit ? $transaction->at_amount : 0;
+                                            // Journal Voucher or Transaction?
+                                            $isJournal = $transaction instanceof \App\Models\JournalVoucher;
+
+                                            // JV: dc='C' => Credit, dc='D' => Debit
+                                            // Transaction: 'Received' => Credit, 'Payment' => Debit
+                                            $isCredit = $isJournal
+                                                ? $transaction->dc == 'C'
+                                                : in_array($transaction->tran_type, ['Received']);
+                                            $isDebit  = $isJournal
+                                                ? $transaction->dc == 'D'
+                                                : in_array($transaction->tran_type, ['Payment']);
+
+                                            $debitAmount  = $isDebit ? $transaction->at_amount : 0;
                                             $creditAmount = $isCredit ? $transaction->at_amount : 0;
-                                            
-                                            // Show current balance first
+
+                                            // Show current balance first, then reverse the effect for next row
                                             $currentRowBalance = $runningBalance;
-                                            
-                                            // Then reverse the effect for next row (going backwards)
-                                            // Debit decreased balance, so going back: add it
-                                            // Credit increased balance, so going back: subtract it
                                             $runningBalance = $runningBalance + $debitAmount - $creditAmount;
                                         @endphp
                                         
@@ -139,11 +144,16 @@
                                             </td>
                                             <td class="text-center">{{ $transaction->payment_type ?? 'N/A' }}</td>
                                             <td class="text-center">
-                                                {{ $transaction->ref ?? '' }} {{ $transaction->tran_id ?? 'N/A' }}
-
+                                                @if($isJournal)
+                                                    {{ $transaction->voucher_no }}
+                                                @else
+                                                    {{ $transaction->ref ?? '' }} {{ $transaction->tran_id ?? 'N/A' }}
+                                                @endif
                                             </td>
                                             <td class="text-center">
-                                                @if($isDebit)
+                                                @if($isJournal)
+                                                    <span class="badge badge-warning">{{ $transaction->journal_type ?? 'Journal' }}</span>
+                                                @elseif($isDebit)
                                                     <span class="badge badge-info">{{ $transaction->tran_type }}</span>
                                                 @elseif($isCredit)
                                                     <span class="badge badge-success">{{ $transaction->tran_type }}</span>
@@ -162,12 +172,17 @@
                                                 <small>{{ $currentRowBalance >= 0 ? 'Cr' : 'Dr' }}</small>
                                             </td>
                                             <td class="text-center">
-                                                <a href="{{ route('admin.expense.voucher', ['id' => $transaction->id]) }}" 
-                                                   target="_blank" 
-                                                   class="btn btn-info btn-xs" 
-                                                   title="View Voucher">
-                                                    <i class="fas fa-eye"></i>
-                                                </a>
+                                                @if($isJournal)
+                                                    <a href="{{ route('admin.journal-vouchers.print', $transaction->voucher_no) }}"
+                                                    target="_blank" class="btn btn-warning btn-xs" title="View Journal Voucher">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                @else
+                                                    <a href="{{ route('admin.expense.voucher', ['id' => $transaction->id]) }}"
+                                                    target="_blank" class="btn btn-info btn-xs" title="View Voucher">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                @endif
                                             </td>
                                         </tr>
                                     @empty
